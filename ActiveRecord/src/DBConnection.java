@@ -7,17 +7,17 @@ import java.util.Properties;
 
 public class DBConnection {
 
-    // paramètres de connexion encapsulés
+    // paramètres de connexion
     private static String userName = "root";
     private static String password = "";
     private static String serverName = "127.0.0.1";
     private static String portNumber = "3306"; //
     private static String dbName = "testpersonne";
 
-    // l'unique connexion (null tant qu'elle n'a pas été demandée)
+
     private static Connection connection = null;
 
-    // constructeur privé : personne ne peut faire new DBConnection()
+
     private DBConnection() {
     }
 
@@ -31,5 +31,13 @@ public class DBConnection {
             connection = DriverManager.getConnection(urlDB, connectionProps);
         }
         return connection;
+    }
+
+    public static synchronized void setNomDB(String nomDB) throws SQLException {
+        if (connection != null) {
+            connection.close();
+            connection = null;
+        }
+        dbName = nomDB;
     }
 }
