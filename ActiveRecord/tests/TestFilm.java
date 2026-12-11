@@ -8,11 +8,13 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TestFilm {
     private Personne realisateur;
+    private Personne autreRealisateur;
     private Film film;
 
     @BeforeEach
@@ -24,9 +26,12 @@ public class TestFilm {
 
         realisateur = new Personne("Spielberg", "Steven");
         realisateur.save();
+        autreRealisateur = new Personne("Nolan", "Christopher");
+        autreRealisateur.save();
         film = new Film("Jaws", realisateur);
         film.save();
         new Film("Jurassic Park", realisateur).save();
+        new Film("Inception", autreRealisateur).save();
     }
 
     @AfterEach
@@ -72,6 +77,23 @@ public class TestFilm {
     }
 
     @Test
+    public void testFindByRealisateur() throws SQLException {
+        List<Film> films = Film.findByRealisateur(realisateur);
+
+        assertEquals(2, films.size());
+        assertTrue(films.stream().allMatch(f -> f.getIdReal() == realisateur.getId()));
+        assertTrue(films.stream().anyMatch(f -> "Jaws".equals(f.getTitre())));
+        assertTrue(films.stream().anyMatch(f -> "Jurassic Park".equals(f.getTitre())));
+    }
+
+    @Test
+    public void testFindByRealisateurNonEnregistre() throws SQLException {
+        Personne realisateurHorsBase = new Personne("Doe", "Jane");
+
+        assertTrue(Film.findByRealisateur(realisateurHorsBase).isEmpty());
+    }
+
+    @Test
     public void testGetRealisateur() throws SQLException {
         Personne trouve = film.getRealisateur();
 
@@ -96,8 +118,10 @@ public class TestFilm {
 
     @Test
     public void testSaveSansRealisateur() {
-        Film nouveauFilm = new Film("Film sans réalisateur", new Personne("Doe", "Jane"));
+        Personne realisateurHorsBase = new Personne("Doe", "Jane");
+        Film nouveauFilm = new Film("Film sans réalisateur", realisateurHorsBase);
 
+        assertEquals(-1, nouveauFilm.getIdReal());
         assertThrows(RealisateurAbsentException.class, nouveauFilm::save);
         assertEquals(-1, nouveauFilm.getId());
     }

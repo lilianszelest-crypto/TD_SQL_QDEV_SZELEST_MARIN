@@ -4,6 +4,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Film {
 
@@ -134,6 +136,26 @@ public class Film {
         }
         return null;
     }
+
+    public static List<Film> findByRealisateur(Personne realisateur) throws SQLException {
+        List<Film> films = new ArrayList<>();
+        if (realisateur.getId() == -1) {
+            return films;
+        }
+
+        String sql = "SELECT id, id_real, titre FROM film WHERE id_real = ?";
+        try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(sql)) {
+            statement.setInt(1, realisateur.getId());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    films.add(new Film(resultSet.getInt("id"),
+                            resultSet.getInt("id_real"), resultSet.getString("titre")));
+                }
+            }
+        }
+        return films;
+    }
+
     //11.2
     public Personne getRealisateur() throws SQLException {
         return Personne.findById(id_real);
