@@ -1,5 +1,6 @@
 import activeRecord.Film;
 import activeRecord.Personne;
+import activeRecord.RealisateurAbsentException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ public class TestFilm {
     private Film film;
 
     @BeforeEach
-    public void initialiserTables() throws SQLException {
+    public void initialiserTables() throws SQLException, RealisateurAbsentException {
         Film.deleteTable();
         Personne.deleteTable();
         Personne.createTable();
@@ -81,7 +82,7 @@ public class TestFilm {
     }
 
     @Test
-    public void testSaveInsert() throws SQLException {
+    public void testSaveInsert() throws SQLException, RealisateurAbsentException {
         Film nouveauFilm = new Film("E.T.", realisateur);
 
         nouveauFilm.save();
@@ -91,6 +92,39 @@ public class TestFilm {
         assertNotNull(enregistre);
         assertEquals("E.T.", enregistre.getTitre());
         assertEquals(realisateur.getId(), enregistre.getIdReal());
+    }
+
+    @Test
+    public void testSaveSansRealisateur() {
+        Film nouveauFilm = new Film("Film sans réalisateur", new Personne("Doe", "Jane"));
+
+        assertThrows(RealisateurAbsentException.class, nouveauFilm::save);
+        assertEquals(-1, nouveauFilm.getId());
+    }
+
+    @Test
+    public void testUpdate() throws SQLException, RealisateurAbsentException {
+        film.setTitre("Jaws: Updated");
+
+        film.save();
+
+        Film misAJour = Film.findById(film.getId());
+        assertNotNull(misAJour);
+        assertEquals("Jaws: Updated", misAJour.getTitre());
+        assertEquals(realisateur.getId(), misAJour.getIdReal());
+    }
+
+    @Test
+    public void testUpdateSansRealisateur() throws SQLException {
+        film.setTitre("Titre non sauvegardé");
+        film.setRealisateur(new Personne("Doe", "Jane"));
+
+        assertThrows(RealisateurAbsentException.class, film::save);
+
+        Film nonModifie = Film.findById(film.getId());
+        assertNotNull(nonModifie);
+        assertEquals("Jaws", nonModifie.getTitre());
+        assertEquals(realisateur.getId(), nonModifie.getIdReal());
     }
 
     @Test

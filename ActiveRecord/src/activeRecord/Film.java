@@ -35,6 +35,14 @@ public class Film {
         return id_real;
     }
 
+    public void setTitre(String titre) {
+        this.titre = titre;
+    }
+
+    public void setRealisateur(Personne realisateur) {
+        this.id_real = realisateur.getId();
+    }
+
     public static void createTable() throws SQLException {
         String sql = "CREATE TABLE film ("
                 + "id INTEGER AUTO_INCREMENT, "
@@ -53,24 +61,50 @@ public class Film {
         }
     }
 
-    public void save() throws SQLException {
+    public void save() throws SQLException, RealisateurAbsentException {
         if (id == -1) {
-            String sql = "INSERT INTO film (id_real, titre) VALUES (?, ?)";
+            saveNew();
+        } else {
+            update();
+        }
+    }
 
-            try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(
-                    sql, Statement.RETURN_GENERATED_KEYS)) {
-                statement.setInt(1, id_real);
-                statement.setString(2, titre);
-                statement.executeUpdate();
+    private void saveNew() throws SQLException, RealisateurAbsentException {
+        verifierRealisateur();
+        String sql = "INSERT INTO film (id_real, titre) VALUES (?, ?)";
 
-                try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
-                    if (generatedKeys.next()) {
-                        id = generatedKeys.getInt(1);
-                    } else {
-                        throw new SQLException("L'insertion n'a pas retourné d'identifiant.");
-                    }
+        try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(
+                sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, id_real);
+            statement.setString(2, titre);
+            statement.executeUpdate();
+
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    id = generatedKeys.getInt(1);
+                } else {
+                    throw new SQLException("L'insertion n'a pas retourné d'identifiant.");
                 }
             }
+        }
+    }
+
+    private void update() throws SQLException, RealisateurAbsentException {
+        verifierRealisateur();
+        String sql = "UPDATE film SET id_real = ?, titre = ? WHERE id = ?";
+
+        try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(sql)) {
+            statement.setInt(1, id_real);
+            statement.setString(2, titre);
+            statement.setInt(3, id);
+            statement.executeUpdate();
+        }
+    }
+
+    private void verifierRealisateur() throws RealisateurAbsentException {
+        if (id_real == -1) {
+            throw new RealisateurAbsentException(
+                    "Le réalisateur doit être enregistré avant le film.");
         }
     }
 
