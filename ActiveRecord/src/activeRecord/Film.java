@@ -3,6 +3,7 @@ package activeRecord;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public class Film {
 
@@ -32,6 +33,56 @@ public class Film {
 
     public int getIdReal() {
         return id_real;
+    }
+
+    public static void createTable() throws SQLException {
+        String sql = "CREATE TABLE film ("
+                + "id INTEGER AUTO_INCREMENT, "
+                + "id_real INTEGER NOT NULL, "
+                + "titre VARCHAR(100) NOT NULL, "
+                + "PRIMARY KEY (id))";
+
+        try (Statement statement = DBConnection.getConnection().createStatement()) {
+            statement.executeUpdate(sql);
+        }
+    }
+
+    public static void deleteTable() throws SQLException {
+        try (Statement statement = DBConnection.getConnection().createStatement()) {
+            statement.executeUpdate("DROP TABLE IF EXISTS film");
+        }
+    }
+
+    public void save() throws SQLException {
+        if (id == -1) {
+            String sql = "INSERT INTO film (id_real, titre) VALUES (?, ?)";
+
+            try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(
+                    sql, Statement.RETURN_GENERATED_KEYS)) {
+                statement.setInt(1, id_real);
+                statement.setString(2, titre);
+                statement.executeUpdate();
+
+                try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        id = generatedKeys.getInt(1);
+                    } else {
+                        throw new SQLException("L'insertion n'a pas retourné d'identifiant.");
+                    }
+                }
+            }
+        }
+    }
+
+    public void delete() throws SQLException {
+        if (id != -1) {
+            String sql = "DELETE FROM film WHERE id = ?";
+            try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(sql)) {
+                statement.setInt(1, id);
+                statement.executeUpdate();
+            }
+            id = -1;
+        }
     }
 
     //11.1

@@ -1,41 +1,36 @@
 import activeRecord.Film;
 import activeRecord.Personne;
-import activeRecord.DBConnection;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TestFilm {
+    private Personne realisateur;
+    private Film film;
 
     @BeforeEach
     public void initialiserTables() throws SQLException {
-        try (Statement statement = DBConnection.getConnection().createStatement()) {
-            statement.executeUpdate("DROP TABLE IF EXISTS film");
-        }
+        Film.deleteTable();
         Personne.deleteTable();
         Personne.createTable();
-        try (Statement statement = DBConnection.getConnection().createStatement()) {
-            statement.executeUpdate("CREATE TABLE film ("
-                    + "id INTEGER AUTO_INCREMENT, "
-                    + "id_real INTEGER NOT NULL, "
-                    + "titre VARCHAR(100) NOT NULL, "
-                    + "PRIMARY KEY (id))");
-        }
+        Film.createTable();
+
+        realisateur = new Personne("Spielberg", "Steven");
+        realisateur.save();
+        film = new Film("Jaws", realisateur);
+        film.save();
+        new Film("Jurassic Park", realisateur).save();
     }
 
     @AfterEach
     public void supprimerTables() throws SQLException {
-        try (Statement statement = DBConnection.getConnection().createStatement()) {
-            statement.executeUpdate("DROP TABLE IF EXISTS film");
-        }
+        Film.deleteTable();
         Personne.deleteTable();
     }
 
@@ -66,14 +61,10 @@ public class TestFilm {
 
     @Test
     public void testFindById() throws SQLException {
-        Personne realisateur = new Personne("Spielberg", "Steven");
-        realisateur.save();
-        int idFilm = insererFilm(realisateur.getId(), "Jaws");
-
-        Film film = Film.findById(idFilm);
+        Film film = Film.findById(this.film.getId());
 
         assertNotNull(film);
-        assertEquals(idFilm, film.getId());
+        assertEquals(this.film.getId(), film.getId());
         assertEquals(realisateur.getId(), film.getIdReal());
         assertEquals("Jaws", film.getTitre());
         assertNull(Film.findById(-100));
@@ -81,11 +72,7 @@ public class TestFilm {
 
     @Test
     public void testGetRealisateur() throws SQLException {
-        Personne realisateur = new Personne("Spielberg", "Steven");
-        realisateur.save();
-        int idFilm = insererFilm(realisateur.getId(), "Jaws");
-
-        Personne trouve = Film.findById(idFilm).getRealisateur();
+        Personne trouve = film.getRealisateur();
 
         assertNotNull(trouve);
         assertEquals(realisateur.getId(), trouve.getId());
@@ -93,17 +80,26 @@ public class TestFilm {
         assertEquals(realisateur.getPrenom(), trouve.getPrenom());
     }
 
-    private int insererFilm(int idRealisateur, String titre) throws SQLException {
-        String sql = "INSERT INTO film (id_real, titre) VALUES (?, ?)";
-        try (PreparedStatement statement = DBConnection.getConnection()
-                .prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setInt(1, idRealisateur);
-            statement.setString(2, titre);
-            statement.executeUpdate();
-            try (java.sql.ResultSet generatedKeys = statement.getGeneratedKeys()) {
-                assertTrue(generatedKeys.next());
-                return generatedKeys.getInt(1);
-            }
-        }
+    @Test
+    public void testSaveInsert() throws SQLException {
+        Film nouveauFilm = new Film("E.T.", realisateur);
+
+        nouveauFilm.save();
+
+        assertTrue(nouveauFilm.getId() > 0);
+        Film enregistre = Film.findById(nouveauFilm.getId());
+        assertNotNull(enregistre);
+        assertEquals("E.T.", enregistre.getTitre());
+        assertEquals(realisateur.getId(), enregistre.getIdReal());
+    }
+
+    @Test
+    public void testDelete() throws SQLException {
+        int id = film.getId();
+
+        film.delete();
+
+        assertEquals(-1, film.getId());
+        assertNull(Film.findById(id));
     }
 }
