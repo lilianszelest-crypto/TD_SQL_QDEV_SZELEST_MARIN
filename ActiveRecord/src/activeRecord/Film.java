@@ -1,5 +1,9 @@
 package activeRecord;
 
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 public class Film {
 
     private String titre;
@@ -28,5 +32,25 @@ public class Film {
 
     public int getIdReal() {
         return id_real;
+    }
+
+    //11.1
+    public static Film findById(int id) throws SQLException {
+        String sql = "SELECT id, id_real, titre FROM film WHERE id = ?";
+
+        try (PreparedStatement statement = DBConnection.getConnection().prepareStatement(sql)) {
+            statement.setInt(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return new Film(resultSet.getInt("id"),
+                            resultSet.getInt("id_real"), resultSet.getString("titre"));
+                }
+            }
+        }
+        return null;
+    }
+    //11.2
+    public Personne getRealisateur() throws SQLException {
+        return Personne.findById(id_real);
     }
 }
